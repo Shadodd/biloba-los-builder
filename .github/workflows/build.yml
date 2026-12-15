@@ -60,6 +60,8 @@ jobs:
           sudo mkswap /swapfile
           sudo swapon /swapfile
           cd /mnt/lineage
+          sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
+          grep -n "vendor_logtag.mk" device/xiaomi/biloba/device.mk || true
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j$(nproc --all)

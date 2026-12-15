@@ -2,4 +2,5 @@
 <manifest>
   <project path="device/xiaomi/biloba" name="sinkclose/android_device_xiaomi_biloba-android-13" remote="github" revision="android-13" />
   <project path="vendor/xiaomi/biloba" name="sinkclose/android_vendor_xiaomi_biloba" remote="github" revision="main" />
+  <project path="device/mediatek/sepolicy_vndr" name="LineageOS/android_device_mediatek_sepolicy_vndr" remote="github" revision="НАЙДЕННАЯ_ВЕТКА" />
 </manifest>

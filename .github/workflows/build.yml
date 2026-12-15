@@ -61,7 +61,10 @@ jobs:
           sudo swapon /swapfile
           cd /mnt/lineage
           sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
-          grep -n "vendor_logtag.mk" device/xiaomi/biloba/device.mk || true
+          sed -i 's/.*SEPolicy\.mk.*/# &/' device/xiaomi/biloba/BoardConfig.mk
+          grep -rn "mediatek-common\|mediatek-framework" device/xiaomi/biloba vendor/xiaomi/biloba frameworks/base/boot/Android.bp || true
+          sed -i '/"mediatek-\(common\|framework\|ims-base\|ims-common\|telecom-common\|telephony-base\|telephony-common\)"/d' frameworks/base/boot/Android.bp
+          grep -n "mediatek-" frameworks/base/boot/Android.bp || true
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j$(nproc --all)

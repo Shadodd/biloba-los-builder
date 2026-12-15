@@ -3,6 +3,9 @@
   <!-- Device tree -->
   <project path="device/xiaomi/biloba" name="sinkclose/android_device_xiaomi_biloba-android-13" remote="github" revision="android-13" />
 
+  <!-- Vendor tree -->
+  <project path="vendor/xiaomi/biloba" name="sinkclose/android_vendor_xiaomi_biloba" remote="github" revision="main" />
+
   <!-- MediaTek SEPolicy -->
   <project path="device/mediatek/sepolicy_vndr" name="LineageOS/android_device_mediatek_sepolicy_vndr" remote="github" revision="lineage-20.0" />
 </manifest>

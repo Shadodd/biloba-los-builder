@@ -17,23 +17,21 @@ jobs:
       - name: Checkout builder repo
         uses: actions/checkout@v4
 
-      - name: Free up disk space and setup swap
+      - name: Free up disk space and prepare /mnt/lineage
         run: |
-         sudo swapoff -a || true
-         sudo rm -f /swapfile
-         sudo rm -rf /usr/share/dotnet /usr/local/lib/android /usr/local/share/powershell /opt/ghc /opt/hostedtoolcache/CodeQL /opt/pipx /opt/az
-         sudo apt-get autoremove -y --purge
-         sudo apt-get clean
-         sudo fallocate -l 8G /swapfile
-         sudo chmod 600 /swapfile
-         sudo mkswap /swapfile
-         sudo swapon /swapfile
-         df -h
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /usr/local/share/powershell /opt/ghc /opt/hostedtoolcache/CodeQL /opt/pipx /opt/az /usr/local/.ghcup
+          sudo apt-get autoremove -y --purge
+          sudo apt-get clean
+          sudo mkdir -p /mnt/lineage
+          sudo chown -R $USER:$USER /mnt/lineage
+          df -h
 
       - name: Install build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bc bison build-essential ccache curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3
+          sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3
           mkdir -p ~/bin
           curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
           chmod a+x ~/bin/repo
@@ -47,19 +45,21 @@ jobs:
 
       - name: Initialize and sync LineageOS
         run: |
-         mkdir -p ~/android/lineage
-         cd ~/android/lineage
-         repo init -u https://github.com/LineageOS/android.git -b ${{ github.event.inputs.branch }} --depth=1 --git-lfs
-         mkdir -p .repo/local_manifests
-         cp $GITHUB_WORKSPACE/biloba.xml .repo/local_manifests/biloba.xml
-         repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin
-         df -h
+          cd /mnt/lineage
+          repo init -u https://github.com/LineageOS/android.git -b ${{ github.event.inputs.branch }} --depth=1 --git-lfs
+          mkdir -p .repo/local_manifests
+          cp $GITHUB_WORKSPACE/biloba.xml .repo/local_manifests/biloba.xml
+          repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64
+          rm -rf .repo
+          df -h
+
       - name: Build ROM
         run: |
-          cd ~/android/lineage
-          export USE_CCACHE=1
-          export CCACHE_EXEC=/usr/bin/ccache
-          ccache -M 20G
+          sudo fallocate -l 8G /swapfile
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          cd /mnt/lineage
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j$(nproc --all)
@@ -70,5 +70,5 @@ jobs:
           tag_name: build-${{ github.run_number }}
           name: LineageOS biloba #${{ github.run_number }}
           files: |
-            /home/runner/android/lineage/out/target/product/biloba/lineage-*.zip
-            /home/runner/android/lineage/out/target/product/biloba/boot.img
+            /mnt/lineage/out/target/product/biloba/lineage-*.zip
+            /mnt/lineage/out/target/product/biloba/boot.img

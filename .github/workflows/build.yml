@@ -49,7 +49,9 @@ jobs:
       - name: Initialize and sync LineageOS
         run: |
           cd /mnt/lineage
-          repo init -u https://github.com/LineageOS/android.git -b ${{ github.event.inputs.branch }} --depth=1 --git-lfs
+          BRANCH="${{ github.event.inputs.branch }}"
+          [ -z "$BRANCH" ] && BRANCH="lineage-20.0"
+          repo init -u https://github.com/LineageOS/android.git -b "$BRANCH" --depth=1 --git-lfs
           mkdir -p .repo/local_manifests
           cp $GITHUB_WORKSPACE/biloba.xml .repo/local_manifests/biloba.xml
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64

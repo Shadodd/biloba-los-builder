@@ -55,19 +55,36 @@ jobs:
 
       - name: Build ROM
         run: |
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          cd /mnt/lineage
-          sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
-          sed -i 's/.*SEPolicy\.mk.*/# &/' device/xiaomi/biloba/BoardConfig.mk
-          grep -rn "mediatek-common\|mediatek-framework" device/xiaomi/biloba vendor/xiaomi/biloba frameworks/base/boot/Android.bp || true
-          sed -i '/"mediatek-\(common\|framework\|ims-base\|ims-common\|telecom-common\|telephony-base\|telephony-common\)"/d' frameworks/base/boot/Android.bp
-          grep -n "mediatek-" frameworks/base/boot/Android.bp || true
-          source build/envsetup.sh
-          lunch lineage_biloba-userdebug
-          mka bacon -j$(nproc --all)
+         sudo fallocate -l 8G /swapfile
+         sudo chmod 600 /swapfile
+         sudo mkswap /swapfile
+         sudo swapon /swapfile
+         cd /mnt/lineage
+         sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
+         sed -i 's/.*SEPolicy\.mk.*/# &/' device/xiaomi/biloba/BoardConfig.mk
+         python3 -c '
+         p = "frameworks/base/boot/Android.bp"
+         mods = {
+             "mediatek-common",
+             "mediatek-framework",
+             "mediatek-ims-base",
+             "mediatek-ims-common",
+             "mediatek-telecom-common",
+             "mediatek-telephony-base",
+             "mediatek-telephony-common",
+         }
+         with open(p, "r", encoding="utf-8") as f:
+             lines = f.readlines()
+         new_lines = [line for line in lines if not any(m in line for m in mods)]
+         with open(p, "w", encoding="utf-8") as f:
+             f.writelines(new_lines)
+         print("Removed lines:", len(lines) - len(new_lines))
+         '
+         grep -n "mediatek-" frameworks/base/boot/Android.bp || true
+         source build/envsetup.sh
+         lunch lineage_biloba-userdebug
+         mka bacon -j$(nproc --all)
+
 
       - name: Upload ROM to GitHub Releases
         uses: softprops/action-gh-release@v2

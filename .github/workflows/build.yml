@@ -61,23 +61,38 @@ jobs:
           sudo swapon /swapfile
           cd /mnt/lineage
 
-          # 1. Фикс отсутствующих .mk в device/vendor
           sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
           sed -i 's/.*SEPolicy\.mk.*/# &/' device/xiaomi/biloba/BoardConfig.mk
 
-          # 2. Вырезаем несуществующие модули mediatek-* из device и vendor
           find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i -E '/mediatek-(common|framework|ims-base|ims-common|telecom-common|telephony-base|telephony-common)/d' {} +
 
-          # 3. Вырезаем блок MiuiSystemUI из vendor/xiaomi/biloba/Android.bp и упоминания в .mk
           python3 - << 'EOF'
-          import re
           path = "vendor/xiaomi/biloba/Android.bp"
           with open(path, "r", encoding="utf-8") as f:
-              text = f.read()
-          new_text = re.sub(r'\n[a-zA-Z0-9_]+\s*\{[^{}]*"MiuiSystemUI"[^{}]*\}\s*\n?', '\n\n', text, flags=re.DOTALL)
+              lines = f.readlines()
+
+          out = []
+          i = 0
+          removed = False
+          while i < len(lines):
+              if "{" in lines[i] and not lines[i].lstrip().startswith("//"):
+                  block = [lines[i]]
+                  depth = lines[i].count("{") - lines[i].count("}")
+                  j = i + 1
+                  while j < len(lines) and depth > 0:
+                      block.append(lines[j])
+                      depth += lines[j].count("{") - lines[j].count("}")
+                      j += 1
+                  if any('"MiuiSystemUI"' in l for l in block):
+                      removed = True
+                      i = j
+                      continue
+              out.append(lines[i])
+              i += 1
+
           with open(path, "w", encoding="utf-8") as f:
-              f.write(new_text)
-          print("MiuiSystemUI removed:", new_text != text)
+              f.writelines(out)
+          print("MiuiSystemUI removed:", removed)
           EOF
           sed -i '/\bMiuiSystemUI\b/d' device/xiaomi/biloba/*.mk vendor/xiaomi/biloba/*.mk 2>/dev/null || true
 
@@ -93,4 +108,3 @@ jobs:
           files: |
             /mnt/lineage/out/target/product/biloba/lineage-*.zip
             /mnt/lineage/out/target/product/biloba/boot.img
-            

@@ -60,17 +60,21 @@ jobs:
 
       - name: Build ROM
         run: |
-          sudo fallocate -l 8G /swapfile
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
+          sudo fallocate -l 16G /mnt/swapfile
+          sudo chmod 600 /mnt/swapfile
+          sudo mkswap /mnt/swapfile
+          sudo swapon /mnt/swapfile
+          free -h
           cd /mnt/lineage
 
+          # 1. Фикс отсутствующих .mk в device/vendor
           sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
           sed -i 's/.*SEPolicy\.mk.*/# &/' device/xiaomi/biloba/BoardConfig.mk
 
+          # 2. Вырезаем несуществующие модули mediatek-* из device и vendor
           find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i -E '/mediatek-(common|framework|ims-base|ims-common|telecom-common|telephony-base|telephony-common)/d' {} +
 
+          # 3. Вырезаем блок MiuiSystemUI из vendor/xiaomi/biloba/Android.bp (с учетом вложенных скобок)
           python3 - << 'EOF'
           path = "vendor/xiaomi/biloba/Android.bp"
           with open(path, "r", encoding="utf-8") as f:
@@ -101,9 +105,10 @@ jobs:
           EOF
           sed -i '/\bMiuiSystemUI\b/d' device/xiaomi/biloba/*.mk vendor/xiaomi/biloba/*.mk 2>/dev/null || true
 
+          export GOMAXPROCS=3
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
-          mka bacon -j$(nproc --all)
+          mka bacon -j3
 
       - name: Upload ROM to GitHub Releases
         uses: softprops/action-gh-release@v2

@@ -82,6 +82,8 @@ jobs:
          '
          grep -n "mediatek-" frameworks/base/boot/Android.bp || true
          source build/envsetup.sh
+         nl -ba frameworks/base/boot/Android.bp | sed -n '35,65p'
+         grep -rn "mediatek-common\|mediatek-framework\|mediatek-ims" device/ vendor/ frameworks/ || true
          lunch lineage_biloba-userdebug
          mka bacon -j$(nproc --all)
 

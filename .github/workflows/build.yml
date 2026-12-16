@@ -60,16 +60,30 @@ jobs:
           sudo mkswap /swapfile
           sudo swapon /swapfile
           cd /mnt/lineage
+
+          # 1. Фикс отсутствующих .mk в device/vendor
           sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk
           sed -i 's/.*SEPolicy\.mk.*/# &/' device/xiaomi/biloba/BoardConfig.mk
-          grep -rn "mediatek-common" device/xiaomi/biloba vendor/xiaomi/biloba || true
+
+          # 2. Вырезаем несуществующие модули mediatek-* из device и vendor
           find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i -E '/mediatek-(common|framework|ims-base|ims-common|telecom-common|telephony-base|telephony-common)/d' {} +
-          grep -rn "mediatek-common" device/xiaomi/biloba vendor/xiaomi/biloba || true
+
+          # 3. Вырезаем блок MiuiSystemUI из vendor/xiaomi/biloba/Android.bp и упоминания в .mk
+          python3 - << 'EOF'
+          import re
+          path = "vendor/xiaomi/biloba/Android.bp"
+          with open(path, "r", encoding="utf-8") as f:
+              text = f.read()
+          new_text = re.sub(r'\n[a-zA-Z0-9_]+\s*\{[^{}]*"MiuiSystemUI"[^{}]*\}\s*\n?', '\n\n', text, flags=re.DOTALL)
+          with open(path, "w", encoding="utf-8") as f:
+              f.write(new_text)
+          print("MiuiSystemUI removed:", new_text != text)
+          EOF
+          sed -i '/\bMiuiSystemUI\b/d' device/xiaomi/biloba/*.mk vendor/xiaomi/biloba/*.mk 2>/dev/null || true
+
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j$(nproc --all)
-
-
 
       - name: Upload ROM to GitHub Releases
         uses: softprops/action-gh-release@v2
@@ -79,3 +93,4 @@ jobs:
           files: |
             /mnt/lineage/out/target/product/biloba/lineage-*.zip
             /mnt/lineage/out/target/product/biloba/boot.img
+            

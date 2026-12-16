@@ -106,6 +106,7 @@ jobs:
           sed -i '/\bMiuiSystemUI\b/d' device/xiaomi/biloba/*.mk vendor/xiaomi/biloba/*.mk 2>/dev/null || true
 
           export GOMAXPROCS=3
+          export ALLOW_MISSING_DEPENDENCIES=true
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j3

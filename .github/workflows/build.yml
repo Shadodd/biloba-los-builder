@@ -107,6 +107,8 @@ jobs:
 
           export GOMAXPROCS=3
           export ALLOW_MISSING_DEPENDENCIES=true
+          grep -rn "prebuilt/dtbo.img" device/xiaomi/biloba vendor/xiaomi/biloba || true
+          find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i '\|prebuilt/dtbo\.img|s/^/# /' {} +
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j3

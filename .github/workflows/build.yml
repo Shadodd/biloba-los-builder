@@ -109,13 +109,18 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           grep -rn "dtbo" device/xiaomi/biloba vendor/xiaomi/biloba || true
           mkdir -p device/xiaomi/biloba/prebuilt
-          touch device/xiaomi/biloba/prebuilt/dtbo.img
 
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOMAXPROCS=3
           source build/envsetup.sh
           ls -la device/xiaomi/biloba/prebuilt 2>/dev/null || true
           find /mnt/lineage -maxdepth 4 -iname "*biloba*" 2>/dev/null || true
+
+          mkdir -p device/xiaomi/biloba/prebuilt
+          for f in dtb.img dtbo.img kernel; do
+            curl -fsSL "https://raw.githubusercontent.com/sinkclose/android_device_xiaomi_biloba-android-13/android-13/prebuilt/${f}" -o "device/xiaomi/biloba/prebuilt/${f}"
+          done
+          ls -lh device/xiaomi/biloba/prebuilt/
           
           lunch lineage_biloba-userdebug
           mka bacon -j3

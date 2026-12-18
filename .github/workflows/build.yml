@@ -114,6 +114,9 @@ jobs:
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOMAXPROCS=3
           source build/envsetup.sh
+          ls -la device/xiaomi/biloba/prebuilt 2>/dev/null || true
+          find /mnt/lineage -maxdepth 4 -iname "*biloba*" 2>/dev/null || true
+          
           lunch lineage_biloba-userdebug
           mka bacon -j3
 

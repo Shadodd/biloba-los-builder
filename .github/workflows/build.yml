@@ -124,6 +124,12 @@ jobs:
 
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOMAXPROCS=3
+          git ls-remote https://github.com/sinkclose/android_device_xiaomi_biloba-android-13.git || true
+          find device/xiaomi/biloba vendor/xiaomi/biloba -maxdepth 3 -iname "*prebuilt*" -o -iname "*dtbo*" -o -iname "*kernel*" || true
+
+          if [ ! -s device/xiaomi/biloba/prebuilt/dtbo.img ]; then
+            find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i -E 's|.*prebuilt/(dtbo\.img|kernel).*|# &|' {} +
+          fi
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j3

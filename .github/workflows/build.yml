@@ -36,7 +36,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bc bison build-essential curl flex g++-multilib gcc-multilib git git-lfs gnupg gperf imagemagick lib32ncurses5-dev lib32readline-dev lib32z1-dev libelf-dev liblz4-tool libncurses5 libncurses5-dev libsdl1.2-dev libssl-dev libxml2 libxml2-utils lzop pngcrush rsync schedtool squashfs-tools xsltproc zip zlib1g-dev python-is-python3
           mkdir -p ~/bin
-          curl https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
+          curl -fsSL https://storage.googleapis.com/git-repo-downloads/repo > ~/bin/repo
           chmod a+x ~/bin/repo
           echo "$HOME/bin" >> $GITHUB_PATH
 
@@ -74,11 +74,15 @@ jobs:
           # 2. Вырезаем несуществующие модули mediatek-* из device и vendor
           find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i -E '/mediatek-(common|framework|ims-base|ims-common|telecom-common|telephony-base|telephony-common)/d' {} +
 
-          # 3. Вырезаем блок MiuiSystemUI из vendor/xiaomi/biloba/Android.bp (с учетом вложенных скобок)
+          # 3. Вырезаем блок MiuiSystemUI из vendor/xiaomi/biloba/Android.bp
           python3 - << 'EOF'
           path = "vendor/xiaomi/biloba/Android.bp"
-          with open(path, "r", encoding="utf-8") as f:
-              lines = f.readlines()
+          try:
+              with open(path, "r", encoding="utf-8") as f:
+                  lines = f.readlines()
+          except FileNotFoundError:
+              print("Android.bp not found, skipping")
+              raise SystemExit(0)
 
           out = []
           i = 0
@@ -105,37 +109,22 @@ jobs:
           EOF
           sed -i '/\bMiuiSystemUI\b/d' device/xiaomi/biloba/*.mk vendor/xiaomi/biloba/*.mk 2>/dev/null || true
 
-          export GOMAXPROCS=3
-          export ALLOW_MISSING_DEPENDENCIES=true
-          grep -rn "dtbo" device/xiaomi/biloba vendor/xiaomi/biloba || true
+          # 4. Подтягиваем prebuilt (dtb.img, dtbo.img, kernel) через git clone
           mkdir -p device/xiaomi/biloba/prebuilt
+          if [ ! -s device/xiaomi/biloba/prebuilt/dtbo.img ] || [ ! -s device/xiaomi/biloba/prebuilt/kernel ]; then
+            rm -rf /tmp/biloba_dev
+            git clone --depth=1 https://github.com/sinkclose/android_device_xiaomi_biloba-android-13.git /tmp/biloba_dev || true
+            if [ -d /tmp/biloba_dev/prebuilt ]; then
+              cp -f /tmp/biloba_dev/prebuilt/* device/xiaomi/biloba/prebuilt/ 2>/dev/null || true
+              echo "Copied prebuilts from /tmp/biloba_dev/prebuilt"
+            fi
+          fi
+          ls -lh device/xiaomi/biloba/prebuilt/
+          grep -rn "dtbo" device/xiaomi/biloba vendor/xiaomi/biloba || true
 
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOMAXPROCS=3
           source build/envsetup.sh
-          ls -la device/xiaomi/biloba/prebuilt 2>/dev/null || true
-          find /mnt/lineage -maxdepth 4 -iname "*biloba*" 2>/dev/null || true
-
-          # 0. Проверка реального дерева biloba и пребилтов
-          git -C device/xiaomi/biloba remote -v 2>/dev/null || true
-          git -C device/xiaomi/biloba status 2>/dev/null || true
-          ls -la device/xiaomi/biloba/prebuilt 2>/dev/null || true
-
-          # Безопасная докачка prebuilt при отсутствии (без падения всего job по 404)
-          mkdir -p device/xiaomi/biloba/prebuilt
-          if [ ! -s device/xiaomi/biloba/prebuilt/kernel ]; then
-            for ref in HEAD android-13 main master; do
-              if curl -fsSL "https://raw.githubusercontent.com/sinkclose/android_device_xiaomi_biloba-android-13/${ref}/prebuilt/kernel" -o device/xiaomi/biloba/prebuilt/kernel; then
-                for f in dtb.img dtbo.img; do
-                  curl -fsSL "https://raw.githubusercontent.com/sinkclose/android_device_xiaomi_biloba-android-13/${ref}/prebuilt/${f}" -o "device/xiaomi/biloba/prebuilt/${f}" || true
-                done
-                echo "Fetched prebuilts from ref: ${ref}"
-                break
-              fi
-            done
-          fi
-          ls -lh device/xiaomi/biloba/prebuilt/
-          
           lunch lineage_biloba-userdebug
           mka bacon -j3
 

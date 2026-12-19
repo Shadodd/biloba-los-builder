@@ -53,13 +53,14 @@ jobs:
           [ -z "$BRANCH" ] && BRANCH="lineage-20.0"
           repo init -u https://github.com/LineageOS/android.git -b "$BRANCH" --depth=1 --git-lfs
           mkdir -p .repo/local_manifests
-          cp $GITHUB_WORKSPACE/biloba.xml .repo/local_manifests/biloba.xml
+          cp "$GITHUB_WORKSPACE/biloba.xml" .repo/local_manifests/biloba.xml
           repo sync -c -j$(nproc --all) --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64
           rm -rf .repo
           df -h
 
       - name: Build ROM
         run: |
+          set -e
           sudo fallocate -l 16G /mnt/swapfile
           sudo chmod 600 /mnt/swapfile
           sudo mkswap /mnt/swapfile
@@ -109,27 +110,15 @@ jobs:
           EOF
           sed -i '/\bMiuiSystemUI\b/d' device/xiaomi/biloba/*.mk vendor/xiaomi/biloba/*.mk 2>/dev/null || true
 
-          # 4. Подтягиваем prebuilt (dtb.img, dtbo.img, kernel) через git clone
+          # 4. Копируем prebuilts из репозитория в device/xiaomi/biloba/prebuilt
           mkdir -p device/xiaomi/biloba/prebuilt
-          if [ ! -s device/xiaomi/biloba/prebuilt/dtbo.img ] || [ ! -s device/xiaomi/biloba/prebuilt/kernel ]; then
-            rm -rf /tmp/biloba_dev
-            git clone --depth=1 https://github.com/sinkclose/android_device_xiaomi_biloba-android-13.git /tmp/biloba_dev || true
-            if [ -d /tmp/biloba_dev/prebuilt ]; then
-              cp -f /tmp/biloba_dev/prebuilt/* device/xiaomi/biloba/prebuilt/ 2>/dev/null || true
-              echo "Copied prebuilts from /tmp/biloba_dev/prebuilt"
-            fi
-          fi
+          cp -f "$GITHUB_WORKSPACE/prebuilts/dtb.img" device/xiaomi/biloba/prebuilt/dtb.img
+          cp -f "$GITHUB_WORKSPACE/prebuilts/dtbo.img" device/xiaomi/biloba/prebuilt/dtbo.img
+          cp -f "$GITHUB_WORKSPACE/prebuilts/kernel" device/xiaomi/biloba/prebuilt/kernel
           ls -lh device/xiaomi/biloba/prebuilt/
-          grep -rn "dtbo" device/xiaomi/biloba vendor/xiaomi/biloba || true
 
           export ALLOW_MISSING_DEPENDENCIES=true
           export GOMAXPROCS=3
-          git ls-remote https://github.com/sinkclose/android_device_xiaomi_biloba-android-13.git || true
-          find device/xiaomi/biloba vendor/xiaomi/biloba -maxdepth 3 -iname "*prebuilt*" -o -iname "*dtbo*" -o -iname "*kernel*" || true
-
-          if [ ! -s device/xiaomi/biloba/prebuilt/dtbo.img ]; then
-            find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) -exec sed -i -E 's|.*prebuilt/(dtbo\.img|kernel).*|# &|' {} +
-          fi
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           mka bacon -j3

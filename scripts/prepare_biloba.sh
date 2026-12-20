@@ -41,6 +41,19 @@ if [ -f device/xiaomi/biloba/wifi/Android.mk ]; then
   echo "Disabled device/xiaomi/biloba/wifi/Android.mk"
 fi
 
+# 3b. Фикс отсутствующего configs/sensors/hals.conf
+HALS_SRC="$(find device/xiaomi/biloba vendor/xiaomi/biloba -name 'hals.conf' 2>/dev/null | head -n 1 || true)"
+if [ -n "$HALS_SRC" ] && [ "$HALS_SRC" != "device/xiaomi/biloba/configs/sensors/hals.conf" ]; then
+  mkdir -p device/xiaomi/biloba/configs/sensors
+  cp -f "$HALS_SRC" device/xiaomi/biloba/configs/sensors/hals.conf
+  echo "Copied hals.conf from $HALS_SRC"
+elif [ ! -f device/xiaomi/biloba/configs/sensors/hals.conf ]; then
+  grep -rn "configs/sensors/hals\.conf" device/xiaomi/biloba vendor/xiaomi/biloba || true
+  find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) \
+    -exec sed -i -E '/configs\/sensors\/hals\.conf/d' {} +
+  echo "Removed missing configs/sensors/hals.conf rules"
+fi
+
 # 4. Пребилты из репозитория (без мусорного файла "a")
 mkdir -p device/xiaomi/biloba/prebuilt
 if [ -d "$GITHUB_WORKSPACE/prebuilts" ]; then
@@ -49,6 +62,7 @@ if [ -d "$GITHUB_WORKSPACE/prebuilts" ]; then
   done
 fi
 ls -lh device/xiaomi/biloba/prebuilt/ || true
+
 
 # 5. Сброс закэшированных целей упаковки и проблемного HAL
 rm -rf \

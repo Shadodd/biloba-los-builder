@@ -54,12 +54,13 @@ jobs:
           cd /mnt/lineage
           BRANCH="${{ github.event.inputs.branch }}"
           [ -z "$BRANCH" ] && BRANCH="lineage-21.0"
-          for repo in \
-            "xiaomi-mt6768-devs/device_xiaomi_biloba" \
+          for r in \
             "xiaomi-mt6768-devs/device_xiaomi_biloba-kernel" \
-            "xiaomi-mt6768-devs/vendor_xiaomi_biloba"; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "https://github.com/${repo}.git/info/refs?service=git-upload-pack")
-            echo "$repo -> HTTP $code"
+            "xiaomi-mt6768-devs/device_xiaomi_biloba" \
+            "xiaomi-mt6768-devs/vendor_xiaomi_biloba" \
+            "sinkclose/android_device_xiaomi_biloba-android-13"; do
+            echo "=== $r ==="
+            GIT_TERMINAL_PROMPT=0 git ls-remote --heads "https://github.com/${r}.git" 2>&1 || true
           done
           repo init -u https://github.com/LineageOS/android.git -b "$BRANCH" --depth=1 --git-lfs
           mkdir -p .repo/local_manifests

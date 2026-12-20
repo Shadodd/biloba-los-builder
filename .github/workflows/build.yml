@@ -53,19 +53,11 @@ jobs:
           set -euo pipefail
           cd /mnt/lineage
           BRANCH="${{ github.event.inputs.branch }}"
-          [ -z "$BRANCH" ] && BRANCH="lineage-21.0"
-          for r in \
-            "xiaomi-mt6768-devs/device_xiaomi_biloba-kernel" \
-            "xiaomi-mt6768-devs/device_xiaomi_biloba" \
-            "xiaomi-mt6768-devs/vendor_xiaomi_biloba" \
-            "sinkclose/android_device_xiaomi_biloba-android-13"; do
-            echo "=== $r ==="
-            GIT_TERMINAL_PROMPT=0 git ls-remote --heads "https://github.com/${r}.git" 2>&1 || true
-          done
+          [ -z "$BRANCH" ] && BRANCH="lineage-20.0"
           repo init -u https://github.com/LineageOS/android.git -b "$BRANCH" --depth=1 --git-lfs
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/biloba.xml" .repo/local_manifests/biloba.xml
-          repo sync -c -j1 --fail-fast --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64
+          repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64
           rm -rf .repo
           df -h
 

@@ -34,43 +34,19 @@ if p.exists():
     p.write_text("".join(out), encoding="utf-8")
 EOF
 
-# 3. Диагностика и выпиливание libwifi-hal-mtk / wifi@1.0-service-lazy.biloba
-echo "=== Searching wifi/mtk references ==="
-grep -rnE "wifi@1\.0-service-lazy(\.biloba)?|libwifi-hal-mtk" device/ vendor/ hardware/ 2>/dev/null || true
+# 3. Убираем wifi@1.0-service-lazy.biloba и libwifi-hal-mtk из device.mk и wifi/Android.mk
+sed -i '/android\.hardware\.wifi@1\.0-service-lazy\.biloba/d' device/xiaomi/biloba/device.mk
+if [ -f device/xiaomi/biloba/wifi/Android.mk ]; then
+  sed -i -E 's/^/# /' device/xiaomi/biloba/wifi/Android.mk
+  echo "Disabled device/xiaomi/biloba/wifi/Android.mk"
+fi
 
-for root in device/xiaomi/biloba vendor/xiaomi/biloba; do
-  [ -d "$root" ] || continue
-  while IFS= read -r -d '' f; do
-    sed -i -E '/android\.hardware\.wifi@1\.0-service-lazy(\.biloba)?|libwifi-hal-mtk/d' "$f"
-  done < <(find "$root" -type f \( -name "*.mk" -o -name "*.bp" -o -name "*.xml" \) -print0)
-done
-
-# Если в Android.mk есть блок include $(CLEAR_VARS) ... LOCAL_MODULE := libwifi-hal-mtk
-python3 - << 'EOF'
-from pathlib import Path
-import re
-
-for root in ("device/xiaomi/biloba", "vendor/xiaomi/biloba"):
-    rp = Path(root)
-    if not rp.exists():
-        continue
-    for mk in rp.rglob("Android.mk"):
-        text = mk.read_text(encoding="utf-8", errors="ignore")
-        if "libwifi-hal-mtk" not in text and "wifi@1.0-service-lazy" not in text:
-            continue
-        blocks = re.split(r'(?=include \$\((?:CLEAR_VARS|BUILD_PREBUILT)\))', text)
-        kept = [
-            b for b in blocks
-            if "libwifi-hal-mtk" not in b and "wifi@1.0-service-lazy.biloba" not in b
-        ]
-        mk.write_text("".join(kept), encoding="utf-8")
-        print("Patched Android.mk:", mk)
-EOF
-
-# 4. Пребилты из репозитория (если лежат в prebuilts/)
+# 4. Пребилты из репозитория (без мусорного файла "a")
 mkdir -p device/xiaomi/biloba/prebuilt
 if [ -d "$GITHUB_WORKSPACE/prebuilts" ]; then
-  cp -f "$GITHUB_WORKSPACE/prebuilts/"* device/xiaomi/biloba/prebuilt/ 2>/dev/null || true
+  for f in dtb.img dtbo.img kernel; do
+    [ -f "$GITHUB_WORKSPACE/prebuilts/$f" ] && cp -f "$GITHUB_WORKSPACE/prebuilts/$f" "device/xiaomi/biloba/prebuilt/$f"
+  done
 fi
 ls -lh device/xiaomi/biloba/prebuilt/ || true
 

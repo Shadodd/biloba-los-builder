@@ -69,3 +69,8 @@ for f in dtb.img dtbo.img kernel; do
   fi
 done
 ls -lh device/xiaomi/biloba/prebuilt/
+echo "=== файлы mediatek ==="
+find device vendor hardware/mediatek \( -name 'mediatek-*' -o -name 'MtkIms*' \) || true
+echo "=== где упоминаются ==="
+grep -rnE 'mediatek-(common|framework|ims|telecom|telephony)' device/xiaomi/biloba vendor/xiaomi/biloba || true
+exit 1

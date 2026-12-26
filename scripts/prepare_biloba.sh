@@ -44,16 +44,19 @@ elif [ ! -f device/xiaomi/biloba/configs/sensors/hals.conf ]; then
 fi
 
 # 4. Фикс отсутствующего vulkan.mt6768.so
-VULKAN_REL="vendor/xiaomi/biloba/proprietary/vendor/lib/hw/vulkan.mt6768.so"
-if [ ! -e "$VULKAN_REL" ]; then
-  VULKAN_SRC="$(find device/ vendor/ hardware/ -name 'vulkan.mt6768.so' 2>/dev/null | head -n 1 || true)"
-  if [ -n "$VULKAN_SRC" ]; then
-    mkdir -p "$(dirname "$VULKAN_REL")"
-    cp -f "$VULKAN_SRC" "$VULKAN_REL"
-  else
-    echo "WARNING: vulkan.mt6768.so not found"
+for lib in lib lib64; do
+  HW="vendor/xiaomi/biloba/proprietary/vendor/$lib/hw"
+  MALI="$HW/../egl/libGLES_mali.so"
+  mkdir -p "$HW" "$HW/../egl"
+  ls -l "$HW"/vulkan* "$MALI" || true
+  if [ ! -e "$HW/vulkan.mt6768.so" ]; then
+    if [ -f "$MALI" ]; then
+      ln -sfn ../egl/libGLES_mali.so "$HW/vulkan.mt6768.so"
+    else
+      echo "WARNING: нет $MALI"
+    fi
   fi
-fi
+done
 
 # 5. Пребилты: без любого из них останавливаемся
 mkdir -p device/xiaomi/biloba/prebuilt

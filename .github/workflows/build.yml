@@ -1,15 +1,15 @@
 name: Build LineageOS for biloba
 
 on:
-  push:
-    branches:
-      - main
   workflow_dispatch:
     inputs:
       branch:
         description: 'Ветка LineageOS'
         required: true
         default: 'lineage-20.0'
+
+permissions:
+  contents: write
 
 jobs:
   build:

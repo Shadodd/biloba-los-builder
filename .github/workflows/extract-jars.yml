@@ -18,10 +18,16 @@ jobs:
         run: |
           set -euo pipefail
           cd /mnt/work
-          sudo apt-get install -y aria2
-          aria2c -x8 -s8 -k1M --lowest-speed-limit=200K --max-tries=0 --retry-wait=5 \
-            --summary-interval=30 -o rom.tgz \
-            https://bn.d.miui.com/V14.0.4.0.TCUMIXM/biloba_global_images_V14.0.4.0.TCUMIXM_20230511.0000.00_13.0_global_5bb1fd7252.tgz
+          F=V14.0.4.0.TCUMIXM/biloba_global_images_V14.0.4.0.TCUMIXM_20230511.0000.00_13.0_global_5bb1fd7252.tgz
+          hosts=(bn.d.miui.com cdnorg.d.miui.com bkt-sgp-miui-ota-update-alisgp.oss-ap-southeast-1.aliyuncs.com)
+          for i in $(seq 0 299); do
+            h=${hosts[$((i % 3))]}
+            echo "--- попытка $i: $h"
+            if curl -fL -C - -sS --speed-limit 1000000 --speed-time 10 -o rom.tgz "https://$h/$F"; then
+              break
+            fi
+            ls -lh rom.tgz || true
+          done
           echo "5bb1fd725291ee513ffb803aa0665962  rom.tgz" | md5sum -c
           tar -xzf rom.tgz --wildcards '*/images/super.img'
           rm rom.tgz

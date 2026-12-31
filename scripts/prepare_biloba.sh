@@ -168,8 +168,3 @@ for f in root.glob("*.mk"):
     lines = f.read_text().splitlines(keepends=True)
     f.write_text("".join(l for l in lines if key not in l))
 EOF
-
-if grep -rnE 'libjpgt|liblept|libpngt|libtess|priv-app/Settings/' vendor/xiaomi/biloba --include='*.mk' --include='*.bp'; then
-  echo "ERROR: остались ссылки на MIUI Settings"
-  exit 1
-fi

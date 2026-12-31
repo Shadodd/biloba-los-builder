@@ -84,3 +84,14 @@ dex_import {
 EOF
   printf '\nPRODUCT_PACKAGES += mediatek-%s\n' "$n" >> device/xiaomi/biloba/device.mk
 done
+
+echo "=== wifi/Android.mk ==="
+cat device/xiaomi/biloba/wifi/Android.mk || true
+echo "=== упоминания ==="
+grep -rnE 'libwifi-hal|BOARD_WLAN|wifi/' device/xiaomi/biloba --include='*.mk' --include='*.bp' --include='*.txt' || true
+echo "=== hardware/mediatek ==="
+ls hardware/mediatek hardware/mediatek/wlan || true
+grep -rn 'libwifi-hal' hardware/mediatek vendor/xiaomi/biloba || true
+echo "=== блобы ==="
+find vendor/xiaomi/biloba -name '*wifi*' || true
+exit 1

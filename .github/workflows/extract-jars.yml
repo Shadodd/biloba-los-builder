@@ -1,0 +1,56 @@
+name: Extract MediaTek jars
+
+on:
+  workflow_dispatch:
+
+jobs:
+  extract:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Prepare
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y android-sdk-libsparse-utils
+          sudo mkdir -p /mnt/work
+          sudo chown "$USER" /mnt/work
+
+      - name: Download super.img
+        run: |
+          set -euo pipefail
+          cd /mnt/work
+          curl -fL https://bigota.d.miui.com/V14.0.4.0.TCUMIXM/biloba_global_images_V14.0.4.0.TCUMIXM_20230511.0000.00_13.0_global_5bb1fd7252.tgz \
+            | tar -xz --wildcards '*/images/super.img'
+
+      - name: Unpack partitions
+        run: |
+          set -euo pipefail
+          cd /mnt/work
+          simg2img */images/super.img super.raw
+          rm */images/super.img
+          curl -fsSLO https://raw.githubusercontent.com/unix3dgforce/lpunpack/master/lpunpack.py
+          mkdir parts
+          python3 lpunpack.py super.raw parts
+          rm super.raw
+          ls -lh parts
+
+      - name: Collect jars
+        run: |
+          set -euo pipefail
+          cd /mnt/work
+          mkdir jars
+          for img in parts/system*.img; do
+            [ -s "$img" ] || continue
+            name=$(basename "$img" .img)
+            mkdir -p "mnt/$name"
+            sudo mount -o ro,loop "$img" "mnt/$name"
+            sudo find "mnt/$name" -name 'mediatek-*.jar' -print -exec cp --parents {} jars/ \;
+            sudo umount "mnt/$name"
+          done
+          sudo chown -R "$USER" jars
+          find jars -type f
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mediatek-jars
+          path: /mnt/work/jars
+          if-no-files-found: error

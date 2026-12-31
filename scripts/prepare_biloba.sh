@@ -3,10 +3,10 @@ set -euo pipefail
 
 cd /mnt/lineage
 
-# 1. Фикс отсутствующего vendor_logtag.mk (SEPolicy.mk больше не отключаем)
+# 1. Отсутствующий vendor_logtag.mk
 sed -i 's/.*vendor_logtag\.mk.*/# &/' device/xiaomi/biloba/device.mk 2>/dev/null || true
 
-# 2. Вырезаем только MiuiSystemUI (модули mediatek-* оставляем)
+# 2. Вырезаем только MiuiSystemUI
 find device/xiaomi/biloba vendor/xiaomi/biloba -type f \( -name "*.mk" -o -name "*.bp" \) \
   -exec sed -i -E '/\bMiuiSystemUI\b/d' {} +
 
@@ -33,7 +33,7 @@ if p.exists():
     p.write_text("".join(out), encoding="utf-8")
 EOF
 
-# 3. Фикс отсутствующего configs/sensors/hals.conf
+# 3. configs/sensors/hals.conf
 HALS_SRC="$(find device/xiaomi/biloba vendor/xiaomi/biloba -name 'hals.conf' 2>/dev/null | head -n 1 || true)"
 if [ -n "$HALS_SRC" ] && [ "$HALS_SRC" != "device/xiaomi/biloba/configs/sensors/hals.conf" ]; then
   mkdir -p device/xiaomi/biloba/configs/sensors
@@ -43,12 +43,11 @@ elif [ ! -f device/xiaomi/biloba/configs/sensors/hals.conf ]; then
     -exec sed -i -E '/configs\/sensors\/hals\.conf/d' {} +
 fi
 
-# 4. Фикс отсутствующего vulkan.mt6768.so
+# 4. vulkan.mt6768.so -> драйвер Mali
 for lib in lib lib64; do
   HW="vendor/xiaomi/biloba/proprietary/vendor/$lib/hw"
   MALI="$HW/../egl/libGLES_mali.so"
   mkdir -p "$HW" "$HW/../egl"
-  ls -l "$HW"/vulkan* "$MALI" || true
   if [ ! -e "$HW/vulkan.mt6768.so" ]; then
     if [ -f "$MALI" ]; then
       ln -sfn ../egl/libGLES_mali.so "$HW/vulkan.mt6768.so"
@@ -58,7 +57,7 @@ for lib in lib lib64; do
   fi
 done
 
-# 5. Пребилты: без любого из них останавливаемся
+# 5. Пребилты
 mkdir -p device/xiaomi/biloba/prebuilt
 for f in dtb.img dtbo.img kernel; do
   if [ -f "$GITHUB_WORKSPACE/prebuilts/$f" ]; then
@@ -69,8 +68,19 @@ for f in dtb.img dtbo.img kernel; do
   fi
 done
 ls -lh device/xiaomi/biloba/prebuilt/
-echo "=== файлы mediatek ==="
-find device vendor hardware/mediatek \( -name 'mediatek-*' -o -name 'MtkIms*' \) || true
-echo "=== где упоминаются ==="
-grep -rnE 'mediatek-(common|framework|ims|telecom|telephony)' device/xiaomi/biloba vendor/xiaomi/biloba || true
-exit 1
+
+# 6. MediaTek jar из стоковой прошивки
+MTK=device/xiaomi/biloba/mtk-jars
+mkdir -p "$MTK"
+: > "$MTK/Android.bp"
+for n in common framework ims-base ims-common telecom-common telephony-base telephony-common; do
+  cp "$GITHUB_WORKSPACE/mtk-jars/mediatek-$n.jar" "$MTK/"
+  cat >> "$MTK/Android.bp" << EOF
+dex_import {
+    name: "mediatek-$n",
+    jars: ["mediatek-$n.jar"],
+}
+
+EOF
+  printf '\nPRODUCT_PACKAGES += mediatek-%s\n' "$n" >> device/xiaomi/biloba/device.mk
+done

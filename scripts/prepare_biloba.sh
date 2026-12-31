@@ -150,3 +150,26 @@ for mk in root.glob("*-vendor.mk"):
     mk.write_text("".join(l for l in lines if not key.search(l)))
 EOF
 grep -rnE 'libfmjni|FMRadio|app/FM/' vendor/xiaomi/biloba --include='*.mk' --include='*.bp' || true
+# 10. Добиваем остатки MIUI Settings
+python3 - << 'EOF'
+import re
+from pathlib import Path
+
+root = Path("vendor/xiaomi/biloba")
+key = "priv-app/Settings/"
+
+mk = root / "Android.mk"
+text = mk.read_text()
+text = re.sub(r'(?ms)^include \$\(CLEAR_VARS\).*?^include \$\(BUILD_\w+\)[^\n]*\n',
+              lambda m: "" if key in m.group(0) else m.group(0), text)
+mk.write_text(text)
+
+for f in root.glob("*.mk"):
+    lines = f.read_text().splitlines(keepends=True)
+    f.write_text("".join(l for l in lines if key not in l))
+EOF
+
+if grep -rnE 'libjpgt|liblept|libpngt|libtess|priv-app/Settings/' vendor/xiaomi/biloba --include='*.mk' --include='*.bp'; then
+  echo "ERROR: остались ссылки на MIUI Settings"
+  exit 1
+fi

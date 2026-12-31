@@ -18,7 +18,7 @@ jobs:
         run: |
           set -euo pipefail
           cd /mnt/work
-          curl -fL https://bigota.d.miui.com/V14.0.4.0.TCUMIXM/biloba_global_images_V14.0.4.0.TCUMIXM_20230511.0000.00_13.0_global_5bb1fd7252.tgz \
+          curl -fL https://cdnorg.d.miui.com/V14.0.4.0.TCUMIXM/biloba_global_images_V14.0.4.0.TCUMIXM_20230511.0000.00_13.0_global_5bb1fd7252.tgz \
             | tar -xz --wildcards '*/images/super.img'
 
       - name: Unpack partitions

@@ -103,3 +103,20 @@ cc_prebuilt_library_shared {
     },
 }
 EOF
+
+python3 - << 'EOF'
+import os, re
+from pathlib import Path
+
+root = Path("vendor/xiaomi/biloba")
+missing = set()
+for f in list(root.rglob("*.mk")) + list(root.rglob("*.bp")):
+    text = f.read_text(errors="ignore")
+    for rel in re.findall(r'proprietary/[^\s:,"\\)]+', text):
+        if not os.path.lexists(root / rel):
+            missing.add(rel)
+
+print("=== НЕТ ФАЙЛОВ:", len(missing))
+print("\n".join(sorted(missing)))
+EOF
+exit 1

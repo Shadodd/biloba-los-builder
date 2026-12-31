@@ -82,7 +82,13 @@ jobs:
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           set -u
-          mka bacon -j3
+          if ! mka bacon -j3; then
+          echo "=== ВСЕ ОТСУТСТВУЮЩИЕ ФАЙЛЫ ==="
+          { grep -rhoE '(vendor|device)/xiaomi/biloba/[^ :|$]+\.(so|apk|jar|apex|xml|rc|conf|bin|img)' \
+              out/*.ninja out/soong/*.ninja || true; } | sort -u |
+            while read -r f; do [ -e "$f" ] || echo "$f"; done
+          exit 1
+          fi
 
       - name: Upload ROM to GitHub Releases
         uses: softprops/action-gh-release@v2

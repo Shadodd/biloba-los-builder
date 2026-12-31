@@ -104,19 +104,23 @@ cc_prebuilt_library_shared {
 }
 EOF
 
+# 8. VNDK 30 из исходников, без MIUI Settings
 python3 - << 'EOF'
-import os, re
+import re
 from pathlib import Path
 
 root = Path("vendor/xiaomi/biloba")
-missing = set()
-for f in list(root.rglob("*.mk")) + list(root.rglob("*.bp")):
-    text = f.read_text(errors="ignore")
-    for rel in re.findall(r'proprietary/[^\s:,"\\)]+', text):
-        if not os.path.lexists(root / rel):
-            missing.add(rel)
+bad = ("com.android.vndk.v30", "priv-app/Settings/Settings.apk")
 
-print("=== НЕТ ФАЙЛОВ:", len(missing))
-print("\n".join(sorted(missing)))
+bp = root / "Android.bp"
+text = bp.read_text()
+text = re.sub(r'(?ms)^\w+ \{\n.*?^\}\n',
+              lambda m: "" if any(b in m.group(0) for b in bad) else m.group(0),
+              text)
+bp.write_text(text)
+
+for mk in root.glob("*.mk"):
+    lines = mk.read_text().splitlines(keepends=True)
+    mk.write_text("".join(l for l in lines if not any(b in l for b in bad)))
 EOF
-exit 1
+printf '\nPRODUCT_EXTRA_VNDK_VERSIONS += 30\n' >> device/xiaomi/biloba/device.mk

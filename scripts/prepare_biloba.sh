@@ -125,28 +125,28 @@ for mk in root.glob("*.mk"):
 EOF
 printf '\nPRODUCT_EXTRA_VNDK_VERSIONS += 30\n' >> device/xiaomi/biloba/device.mk
 
-# 9. Убираем FM-радио: в vendor нет libfmjni.so
+# 9. Убираем FM-радио целиком
 python3 - << 'EOF'
 import re
 from pathlib import Path
 
 root = Path("vendor/xiaomi/biloba")
-key = "app/FM/"
+key = re.compile(r'(?m)libfmjni|FMRadio|app/FM/|^LOCAL_MODULE\s*:=\s*FM\s*$')
 
 def drop(path, pattern):
     if not path.exists():
         return
     text = path.read_text()
-    new = re.sub(pattern, lambda m: "" if key in m.group(0) else m.group(0), text)
+    new = re.sub(pattern, lambda m: "" if key.search(m.group(0)) else m.group(0), text)
     if new != text:
         path.write_text(new)
         print("FM убран из", path)
 
 drop(root / "Android.bp", r'(?ms)^\w+ \{\n.*?^\}\n')
-drop(root / "Android.mk", r'(?ms)^include \$\(CLEAR_VARS\).*?^include \$\(BUILD_\w+\)\n')
+drop(root / "Android.mk", r'(?ms)^include \$\(CLEAR_VARS\).*?^include \$\(BUILD_\w+\)[^\n]*\n')
 
 for mk in root.glob("*-vendor.mk"):
     lines = mk.read_text().splitlines(keepends=True)
-    mk.write_text("".join(l for l in lines if key not in l))
+    mk.write_text("".join(l for l in lines if not key.search(l)))
 EOF
-grep -rn 'app/FM' vendor/xiaomi/biloba --include='*.mk' --include='*.bp' || true
+grep -rnE 'libfmjni|FMRadio|app/FM/' vendor/xiaomi/biloba --include='*.mk' --include='*.bp' || true

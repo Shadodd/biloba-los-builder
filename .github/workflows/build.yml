@@ -58,7 +58,7 @@ jobs:
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/biloba.xml" .repo/local_manifests/biloba.xml
           repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64
-          repo manifest -r -o /mnt/lineage/manifest-saved.xml
+          repo manifest -o /mnt/lineage/manifest-saved.xml
           rm -rf .repo
           mkdir -p .repo/repo
           printf 'print(open("/mnt/lineage/manifest-saved.xml").read(), end="")\n' > .repo/repo/repo

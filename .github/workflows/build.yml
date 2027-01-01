@@ -58,7 +58,10 @@ jobs:
           mkdir -p .repo/local_manifests
           cp "$GITHUB_WORKSPACE/biloba.xml" .repo/local_manifests/biloba.xml
           repo sync -c -j"$(nproc --all)" --force-sync --no-clone-bundle --no-tags --no-repo-verify -g default,-mips,-darwin,-riscv64
+          repo manifest -r -o /mnt/lineage/manifest-saved.xml
           rm -rf .repo
+          mkdir -p .repo/repo
+          printf 'print(open("/mnt/lineage/manifest-saved.xml").read(), end="")\n' > .repo/repo/repo
           df -h
 
       - name: Prepare biloba tree and build ROM
@@ -82,13 +85,7 @@ jobs:
           source build/envsetup.sh
           lunch lineage_biloba-userdebug
           set -u
-          if ! mka bacon -j3; then
-          echo "=== ВСЕ ОТСУТСТВУЮЩИЕ ФАЙЛЫ ==="
-          { grep -rhoE '(vendor|device)/xiaomi/biloba/[^ :|$]+\.(so|apk|jar|apex|xml|rc|conf|bin|img)' \
-              out/*.ninja out/soong/*.ninja || true; } | sort -u |
-            while read -r f; do [ -e "$f" ] || echo "$f"; done
-          exit 1
-          fi
+          mka bacon -j3
 
       - name: Upload ROM to GitHub Releases
         uses: softprops/action-gh-release@v2
